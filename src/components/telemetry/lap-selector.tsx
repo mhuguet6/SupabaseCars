@@ -34,6 +34,8 @@ export function LapSelector({
   function onChange(lapId: string) {
     const next = new URLSearchParams(params.toString())
     next.set("lapId", lapId)
+    // If comparing with the lap we just selected as primary, clear compare.
+    if (next.get("compareLapId") === lapId) next.delete("compareLapId")
     router.push(`/sessions/${sessionId}/telemetry?${next.toString()}`)
   }
 

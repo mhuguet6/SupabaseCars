@@ -10,76 +10,73 @@ import {
 } from "recharts"
 
 import { prepareRows, TOOLTIP_STYLE } from "./telemetry-shared"
+import { buildCompareRows } from "@/lib/telemetry/compare"
 import type { TelemetrySample } from "@/types/domain"
 
-export function RpmGearChart({ samples }: { samples: TelemetrySample[] }) {
-  const data = prepareRows(samples)
+const RPM_A = "#f97316"
+const RPM_B = "#60a5fa"
+const GEAR_A = "#a78bfa"
+const GEAR_B = "#22c55e"
+
+export function RpmGearChart({
+  samples,
+  compareSamples,
+  primaryLapNumber,
+  compareLapNumber,
+}: {
+  samples: TelemetrySample[]
+  compareSamples?: TelemetrySample[] | null
+  primaryLapNumber?: number
+  compareLapNumber?: number
+}) {
+  const compareMode = !!(compareSamples && compareSamples.length > 0)
 
   return (
     <div className="bg-card rounded-lg border p-4">
       <div className="mb-3">
         <h3 className="text-sm font-semibold">RPM / Gear</h3>
         <p className="text-muted-foreground text-xs">
-          RPM line (left axis), gear step (right axis).
+          {compareMode
+            ? `Solid = Lap ${primaryLapNumber}, dashed = Lap ${compareLapNumber}.`
+            : "RPM line (left axis), gear step (right axis)."}
         </p>
       </div>
       <ResponsiveContainer width="100%" height={200}>
         <ComposedChart
-          data={data}
+          data={
+            (compareMode
+              ? buildCompareRows(samples, compareSamples!)
+              : prepareRows(samples)) as never
+          }
           margin={{ top: 8, right: 12, bottom: 4, left: 4 }}
         >
           <XAxis
-            dataKey="tSec"
+            dataKey={compareMode ? "pct" : "tSec"}
             type="number"
-            domain={["dataMin", "dataMax"]}
+            domain={compareMode ? [0, 100] : ["dataMin", "dataMax"]}
             tick={{ fontSize: 11 }}
-            tickFormatter={(v: number) => `${v.toFixed(0)}s`}
+            tickFormatter={(v: number) =>
+              compareMode ? `${v}%` : `${v.toFixed(0)}s`
+            }
             stroke="currentColor"
             opacity={0.4}
           />
-          <YAxis
-            yAxisId="rpm"
-            tick={{ fontSize: 11 }}
-            stroke="currentColor"
-            opacity={0.4}
-            width={48}
-          />
-          <YAxis
-            yAxisId="gear"
-            orientation="right"
-            domain={[0, 8]}
-            ticks={[1, 2, 3, 4, 5, 6, 7, 8]}
-            tick={{ fontSize: 11 }}
-            stroke="currentColor"
-            opacity={0.4}
-            width={24}
-          />
-          <Tooltip
-            contentStyle={TOOLTIP_STYLE}
-            labelFormatter={(v) => `t=${Number(v).toFixed(2)}s`}
-            formatter={(v, name) => [
-              v,
-              name === "rpm" ? "RPM" : "Gear",
-            ]}
-          />
-          <Line
-            yAxisId="rpm"
-            type="monotone"
-            dataKey="rpm"
-            stroke="#f97316"
-            strokeWidth={1.5}
-            dot={false}
-            isAnimationActive={false}
-          />
-          <Line
-            yAxisId="gear"
-            type="stepAfter"
-            dataKey="gear"
-            stroke="#a78bfa"
-            strokeWidth={1.5}
-            dot={false}
-            isAnimationActive={false}
-          />
+          <YAxis yAxisId="rpm" tick={{ fontSize: 11 }} stroke="currentColor" opacity={0.4} width={48} />
+          <YAxis yAxisId="gear" orientation="right" domain={[0, 8]} ticks={[1, 2, 3, 4, 5, 6, 7, 8]} tick={{ fontSize: 11 }} stroke="currentColor" opacity={0.4} width={24} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={(v) => compareMode ? `${Number(v).toFixed(1)}%` : `t=${Number(v).toFixed(2)}s`} />
+          {compareMode ? (
+            <>
+              <Line yAxisId="rpm" type="monotone" dataKey="rpmA" stroke={RPM_A} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              <Line yAxisId="rpm" type="monotone" dataKey="rpmB" stroke={RPM_B} strokeDasharray="4 3" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              <Line yAxisId="gear" type="stepAfter" dataKey="gearA" stroke={GEAR_A} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              <Line yAxisId="gear" type="stepAfter" dataKey="gearB" stroke={GEAR_B} strokeDasharray="4 3" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+            </>
+          ) : (
+            <>
+              <Line yAxisId="rpm" type="monotone" dataKey="rpm" stroke={RPM_A} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+              <Line yAxisId="gear" type="stepAfter" dataKey="gear" stroke={GEAR_A} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+            </>
+          )}
         </ComposedChart>
       </ResponsiveContainer>
     </div>

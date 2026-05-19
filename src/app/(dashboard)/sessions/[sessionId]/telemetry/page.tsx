@@ -8,28 +8,35 @@ import { TopBar } from "@/components/layout/top-bar"
 import { Button } from "@/components/ui/button"
 import { GenerateTelemetryButton } from "@/components/telemetry/generate-telemetry-button"
 import { LapSelector } from "@/components/telemetry/lap-selector"
+import { CompareLapSelector } from "@/components/telemetry/compare-lap-selector"
 import { SpeedChart } from "@/components/charts/speed-chart"
 import { ThrottleBrakeChart } from "@/components/charts/throttle-brake-chart"
 import { RpmGearChart } from "@/components/charts/rpm-gear-chart"
 import { TireTempsChart } from "@/components/charts/tire-temps-chart"
+
+type LapRow = {
+  id: string
+  lap_number: number
+  lap_time_ms: number
+  is_valid: boolean
+}
 
 export default async function TelemetryPage({
   params,
   searchParams,
 }: {
   params: Promise<{ sessionId: string }>
-  searchParams: Promise<{ lapId?: string }>
+  searchParams: Promise<{ lapId?: string; compareLapId?: string }>
 }) {
   const { sessionId } = await params
-  const { lapId: requestedLapId } = await searchParams
+  const { lapId: requestedLapId, compareLapId: requestedCompareLapId } =
+    await searchParams
   const supabase = await createClient()
 
-  const [sessionRes, lapsRes, telemetryCountsRes] = await Promise.all([
+  const [sessionRes, lapsRes] = await Promise.all([
     supabase
       .from("sessions")
-      .select(
-        `id, car:cars (id, name), track:tracks (id, name)`
-      )
+      .select(`id, car:cars (id, name), track:tracks (id, name)`)
       .eq("id", sessionId)
       .maybeSingle(),
     supabase
@@ -37,10 +44,6 @@ export default async function TelemetryPage({
       .select("id, lap_number, lap_time_ms, is_valid")
       .eq("session_id", sessionId)
       .order("lap_number", { ascending: true }),
-    supabase
-      .from("telemetry_samples")
-      .select("lap_id")
-      .eq("user_id", (await supabase.auth.getUser()).data.user?.id ?? ""),
   ])
 
   if (!sessionRes.data) notFound()
@@ -49,38 +52,69 @@ export default async function TelemetryPage({
     car: { id: string; name: string } | null
     track: { id: string; name: string } | null
   }
-  const laps = (lapsRes.data ?? []) as {
-    id: string
-    lap_number: number
-    lap_time_ms: number
-    is_valid: boolean
-  }[]
+  const laps = (lapsRes.data ?? []) as LapRow[]
+
+  // Determine which laps have telemetry by issuing one HEAD count per lap.
+  // We CANNOT bulk-select telemetry_samples to dedupe — Supabase caps
+  // responses at 1000 rows by default, so with ~1800 samples per lap the
+  // dedup would only ever see the first lap's id.
+  const countResults = await Promise.all(
+    laps.map((l) =>
+      supabase
+        .from("telemetry_samples")
+        .select("id", { head: true, count: "exact" })
+        .eq("lap_id", l.id)
+    )
+  )
   const lapsWithTelemetry = new Set(
-    (telemetryCountsRes.data ?? []).map((r) => r.lap_id)
+    laps.filter((_, i) => (countResults[i].count ?? 0) > 0).map((l) => l.id)
   )
 
   const sortedByTime = [...laps]
     .filter((l) => l.is_valid && lapsWithTelemetry.has(l.id))
     .sort((a, b) => a.lap_time_ms - b.lap_time_ms)
 
-  // Choose the lap to display: explicit param > best lap with telemetry >
-  // first lap with telemetry > first lap > nothing.
-  let selectedLap =
+  // Primary lap selection: explicit param > best lap with telemetry >
+  // first lap with telemetry.
+  const selectedLap =
     laps.find((l) => l.id === requestedLapId && lapsWithTelemetry.has(l.id)) ??
     sortedByTime[0] ??
     laps.find((l) => lapsWithTelemetry.has(l.id)) ??
     null
 
-  // Fetch samples only if there's something to show.
-  let samples: TelemetrySample[] = []
-  if (selectedLap) {
-    const { data } = await supabase
-      .from("telemetry_samples")
-      .select("*")
-      .eq("lap_id", selectedLap.id)
-      .order("t_ms", { ascending: true })
-    samples = (data ?? []) as TelemetrySample[]
-  }
+  // Compare lap selection: explicit param only, must have telemetry and
+  // not be the same as primary.
+  const compareLap =
+    requestedCompareLapId &&
+    requestedCompareLapId !== selectedLap?.id &&
+    lapsWithTelemetry.has(requestedCompareLapId)
+      ? laps.find((l) => l.id === requestedCompareLapId) ?? null
+      : null
+
+  // Fetch samples for the selected lap(s) in parallel. With 1800 samples
+  // per lap @ default 1000-row cap we need to bump the range.
+  const [samplesARes, samplesBRes] = await Promise.all([
+    selectedLap
+      ? supabase
+          .from("telemetry_samples")
+          .select("*")
+          .eq("lap_id", selectedLap.id)
+          .order("t_ms", { ascending: true })
+          .range(0, 9999)
+      : Promise.resolve({ data: [] as TelemetrySample[] }),
+    compareLap
+      ? supabase
+          .from("telemetry_samples")
+          .select("*")
+          .eq("lap_id", compareLap.id)
+          .order("t_ms", { ascending: true })
+          .range(0, 9999)
+      : Promise.resolve({ data: [] as TelemetrySample[] }),
+  ])
+  const samples = (samplesARes.data ?? []) as TelemetrySample[]
+  const compareSamples = compareLap
+    ? ((samplesBRes.data ?? []) as TelemetrySample[])
+    : null
 
   const carLabel = session.car?.name ?? "Unknown car"
   const trackLabel = session.track?.name ?? "Unknown track"
@@ -105,23 +139,31 @@ export default async function TelemetryPage({
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">
               Lap telemetry
             </h2>
             <p className="text-muted-foreground text-sm">
-              Synthesized at 20 Hz from the lap&apos;s recorded time and top
-              speed.
+              Synthesized at 20 Hz. Pick a second lap to overlay traces
+              normalised to % of lap.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {sessionHasAnyTelemetry && selectedLap && (
-              <LapSelector
-                sessionId={sessionId}
-                laps={lapOptions}
-                selectedLapId={selectedLap.id}
-              />
+              <>
+                <LapSelector
+                  sessionId={sessionId}
+                  laps={lapOptions}
+                  selectedLapId={selectedLap.id}
+                />
+                <CompareLapSelector
+                  sessionId={sessionId}
+                  laps={lapOptions}
+                  selectedLapId={compareLap?.id ?? null}
+                  primaryLapId={selectedLap.id}
+                />
+              </>
             )}
             <GenerateTelemetryButton
               sessionId={sessionId}
@@ -138,10 +180,30 @@ export default async function TelemetryPage({
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <SpeedChart samples={samples} />
-            <ThrottleBrakeChart samples={samples} />
-            <RpmGearChart samples={samples} />
-            <TireTempsChart samples={samples} />
+            <SpeedChart
+              samples={samples}
+              compareSamples={compareSamples}
+              primaryLapNumber={selectedLap.lap_number}
+              compareLapNumber={compareLap?.lap_number}
+            />
+            <ThrottleBrakeChart
+              samples={samples}
+              compareSamples={compareSamples}
+              primaryLapNumber={selectedLap.lap_number}
+              compareLapNumber={compareLap?.lap_number}
+            />
+            <RpmGearChart
+              samples={samples}
+              compareSamples={compareSamples}
+              primaryLapNumber={selectedLap.lap_number}
+              compareLapNumber={compareLap?.lap_number}
+            />
+            <TireTempsChart
+              samples={samples}
+              compareSamples={compareSamples}
+              primaryLapNumber={selectedLap.lap_number}
+              compareLapNumber={compareLap?.lap_number}
+            />
           </div>
         )}
       </main>
