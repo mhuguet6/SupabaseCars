@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { Metadata } from "next"
 import { Flag, Plus } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
@@ -6,6 +7,8 @@ import type { SessionWithRefs } from "@/types/domain"
 import { TopBar } from "@/components/layout/top-bar"
 import { Button } from "@/components/ui/button"
 import { SessionCard } from "@/components/sessions/session-card"
+
+export const metadata: Metadata = { title: "Sessions" }
 
 export default async function SessionsPage() {
   const supabase = await createClient()

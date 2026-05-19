@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { Trophy } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
@@ -5,6 +6,8 @@ import type { TrackBest } from "@/types/domain"
 import { TopBar } from "@/components/layout/top-bar"
 import { TrackBestsTable } from "@/components/records/track-bests-table"
 import { formatLapTime } from "@/lib/format"
+
+export const metadata: Metadata = { title: "Records" }
 
 async function fetchStats(supabase: Awaited<ReturnType<typeof createClient>>) {
   const [carsRes, sessionsRes, lapsRes] = await Promise.all([

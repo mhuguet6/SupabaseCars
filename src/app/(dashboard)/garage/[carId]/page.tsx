@@ -1,8 +1,25 @@
 import Link from "next/link"
+import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Flag, Pencil, Plus } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ carId: string }>
+}): Promise<Metadata> {
+  const { carId } = await params
+  const supabase = await createClient()
+  const { data: car } = await supabase
+    .from("cars")
+    .select("name")
+    .eq("id", carId)
+    .maybeSingle()
+  return { title: car?.name ?? "Car" }
+}
+
 import {
   powerToWeight,
   type Car,

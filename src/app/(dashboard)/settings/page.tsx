@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation"
+import type { Metadata } from "next"
 import { LogOut } from "lucide-react"
+
+export const metadata: Metadata = { title: "Settings" }
 
 import { createClient } from "@/lib/supabase/server"
 import { logoutAction } from "@/app/(auth)/actions"

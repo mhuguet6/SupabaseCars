@@ -17,6 +17,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { logoutAction } from "@/app/(auth)/actions"
+import { ThemeMenuItems } from "@/components/theme-toggle"
 
 export function NavUser({
   user,
@@ -58,6 +59,7 @@ export function NavUser({
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="end" className="w-56">
             <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+            <ThemeMenuItems />
             <DropdownMenuSeparator />
             <form action={logoutAction}>
               <DropdownMenuItem

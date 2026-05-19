@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { Metadata } from "next"
 import { Car, Plus } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
@@ -6,6 +7,8 @@ import type { Car as CarType } from "@/types/domain"
 import { TopBar } from "@/components/layout/top-bar"
 import { Button } from "@/components/ui/button"
 import { CarCard } from "@/components/garage/car-card"
+
+export const metadata: Metadata = { title: "Garage" }
 
 export default async function GaragePage() {
   const supabase = await createClient()

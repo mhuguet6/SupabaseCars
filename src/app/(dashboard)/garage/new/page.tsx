@@ -1,6 +1,10 @@
+import type { Metadata } from "next"
+
 import { TopBar } from "@/components/layout/top-bar"
 import { CarForm } from "@/components/garage/car-form"
 import { createCarAction } from "../actions"
+
+export const metadata: Metadata = { title: "Add car" }
 
 export default function NewCarPage() {
   return (

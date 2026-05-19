@@ -1,8 +1,28 @@
 import Link from "next/link"
+import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Activity, ArrowLeft, Pencil, Thermometer } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ sessionId: string }>
+}): Promise<Metadata> {
+  const { sessionId } = await params
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("sessions")
+    .select("car:cars (name), track:tracks (name)")
+    .eq("id", sessionId)
+    .maybeSingle()
+  const car = (data as { car?: { name: string } | null } | null)?.car?.name
+  const track = (data as { track?: { name: string } | null } | null)?.track?.name
+  if (!car && !track) return { title: "Session" }
+  return { title: `${car ?? "Car"} · ${track ?? "Track"}` }
+}
+
 import {
   SESSION_TYPE_LABELS,
   type LapWithSectors,
