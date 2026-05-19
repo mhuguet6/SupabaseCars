@@ -2,7 +2,7 @@
 
 A learning project: a personal racing telemetry dashboard built with Next.js, Supabase, and shadcn/ui. You sign in, build a garage of cars, create sessions at a track, enter lap times, and visualize the results.
 
-This README is updated as each phase ships. **Current phase: 5 — Fake telemetry generator.**
+This README is updated as each phase ships. **Current phase: 6 — CSV upload.**
 
 ## Stack
 
@@ -70,6 +70,17 @@ This README is updated as each phase ships. **Current phase: 5 — Fake telemetr
 ## Phase 3 smoke checklist (sessions) — done
 
 - [x] Creating, editing, deleting sessions works; reference dropdowns populated.
+
+## Phase 6 smoke checklist (CSV upload)
+
+- [ ] Telemetry page shows a "sample format" link → downloads `sample-telemetry.csv`.
+- [ ] With a lap selected that has NO telemetry, "Upload CSV" is enabled.
+- [ ] Uploading the sample CSV inserts ~21 samples (toast confirms count).
+- [ ] After upload, the charts render for that lap.
+- [ ] Uploading the same CSV again returns 409 with "Delete telemetry first".
+- [ ] Editing the sample CSV to break a header (rename t_ms → t) → upload returns 400 with a clear error.
+- [ ] A row with `throttle_pct=150` is rejected with a row-numbered error.
+- [ ] `npm test` passes (39 tests).
 
 ## Phase 5 smoke checklist (fake telemetry)
 
@@ -143,6 +154,5 @@ supabase/
 
 ## What's next
 
-- **Phase 6 — CSV upload** (replace synthetic telemetry with real files).
 - **Phase 7 — Supabase Realtime** (live updates as laps are added).
 (All future phases listed at top of "What's next".)

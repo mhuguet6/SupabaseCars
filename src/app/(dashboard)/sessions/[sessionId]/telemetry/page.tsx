@@ -1,12 +1,13 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Sparkles } from "lucide-react"
+import { ArrowLeft, FileText, Sparkles } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import type { TelemetrySample } from "@/types/domain"
 import { TopBar } from "@/components/layout/top-bar"
 import { Button } from "@/components/ui/button"
 import { GenerateTelemetryButton } from "@/components/telemetry/generate-telemetry-button"
+import { CsvUploadButton } from "@/components/telemetry/csv-upload-button"
 import { LapSelector } from "@/components/telemetry/lap-selector"
 import { CompareLapSelector } from "@/components/telemetry/compare-lap-selector"
 import { SpeedChart } from "@/components/charts/speed-chart"
@@ -54,10 +55,8 @@ export default async function TelemetryPage({
   }
   const laps = (lapsRes.data ?? []) as LapRow[]
 
-  // Determine which laps have telemetry by issuing one HEAD count per lap.
-  // We CANNOT bulk-select telemetry_samples to dedupe — Supabase caps
-  // responses at 1000 rows by default, so with ~1800 samples per lap the
-  // dedup would only ever see the first lap's id.
+  // One HEAD count per lap to avoid the Supabase 1000-row response cap
+  // (a bulk select on telemetry_samples would only ever see one lap).
   const countResults = await Promise.all(
     laps.map((l) =>
       supabase
@@ -74,16 +73,19 @@ export default async function TelemetryPage({
     .filter((l) => l.is_valid && lapsWithTelemetry.has(l.id))
     .sort((a, b) => a.lap_time_ms - b.lap_time_ms)
 
-  // Primary lap selection: explicit param > best lap with telemetry >
-  // first lap with telemetry.
+  // Selected lap: requested > best lap with telemetry > first lap with
+  // telemetry > first lap overall.
   const selectedLap =
-    laps.find((l) => l.id === requestedLapId && lapsWithTelemetry.has(l.id)) ??
+    laps.find((l) => l.id === requestedLapId) ??
     sortedByTime[0] ??
     laps.find((l) => lapsWithTelemetry.has(l.id)) ??
+    laps[0] ??
     null
 
-  // Compare lap selection: explicit param only, must have telemetry and
-  // not be the same as primary.
+  const selectedHasTelemetry = selectedLap
+    ? lapsWithTelemetry.has(selectedLap.id)
+    : false
+
   const compareLap =
     requestedCompareLapId &&
     requestedCompareLapId !== selectedLap?.id &&
@@ -91,10 +93,8 @@ export default async function TelemetryPage({
       ? laps.find((l) => l.id === requestedCompareLapId) ?? null
       : null
 
-  // Fetch samples for the selected lap(s) in parallel. With 1800 samples
-  // per lap @ default 1000-row cap we need to bump the range.
   const [samplesARes, samplesBRes] = await Promise.all([
-    selectedLap
+    selectedLap && selectedHasTelemetry
       ? supabase
           .from("telemetry_samples")
           .select("*")
@@ -145,63 +145,85 @@ export default async function TelemetryPage({
               Lap telemetry
             </h2>
             <p className="text-muted-foreground text-sm">
-              Synthesized at 20 Hz. Pick a second lap to overlay traces
-              normalised to % of lap.
+              Synthesize fake telemetry or{" "}
+              <a
+                href="/sample-telemetry.csv"
+                download
+                className="underline underline-offset-2"
+              >
+                upload your own CSV
+              </a>{" "}
+              ({" "}
+              <a
+                href="/sample-telemetry.csv"
+                download
+                className="underline underline-offset-2"
+              >
+                sample format
+              </a>
+              ).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {sessionHasAnyTelemetry && selectedLap && (
-              <>
-                <LapSelector
-                  sessionId={sessionId}
-                  laps={lapOptions}
-                  selectedLapId={selectedLap.id}
-                />
-                <CompareLapSelector
-                  sessionId={sessionId}
-                  laps={lapOptions}
-                  selectedLapId={compareLap?.id ?? null}
-                  primaryLapId={selectedLap.id}
-                />
-              </>
+            {laps.length > 0 && selectedLap && (
+              <LapSelector
+                sessionId={sessionId}
+                laps={lapOptions}
+                selectedLapId={selectedLap.id}
+              />
+            )}
+            {sessionHasAnyTelemetry && selectedLap && selectedHasTelemetry && (
+              <CompareLapSelector
+                sessionId={sessionId}
+                laps={lapOptions}
+                selectedLapId={compareLap?.id ?? null}
+                primaryLapId={selectedLap.id}
+              />
             )}
             <GenerateTelemetryButton
               sessionId={sessionId}
               hasTelemetry={sessionHasAnyTelemetry}
             />
+            {selectedLap && (
+              <CsvUploadButton
+                lapId={selectedLap.id}
+                disabled={selectedHasTelemetry}
+              />
+            )}
           </div>
         </div>
 
-        {!sessionHasAnyTelemetry ? (
-          <EmptyState />
-        ) : !selectedLap || samples.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            Pick a lap from the dropdown to see its trace.
-          </p>
+        {laps.length === 0 ? (
+          <EmptyNoLaps />
+        ) : !selectedHasTelemetry || samples.length === 0 ? (
+          <EmptyNoTelemetryForLap
+            lapNumber={selectedLap?.lap_number ?? 0}
+            sessionHasAny={sessionHasAnyTelemetry}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <SpeedChart
               samples={samples}
               compareSamples={compareSamples}
-              primaryLapNumber={selectedLap.lap_number}
+              primaryLapNumber={selectedLap!.lap_number}
               compareLapNumber={compareLap?.lap_number}
             />
             <ThrottleBrakeChart
               samples={samples}
               compareSamples={compareSamples}
-              primaryLapNumber={selectedLap.lap_number}
+              primaryLapNumber={selectedLap!.lap_number}
               compareLapNumber={compareLap?.lap_number}
             />
             <RpmGearChart
               samples={samples}
               compareSamples={compareSamples}
-              primaryLapNumber={selectedLap.lap_number}
+              primaryLapNumber={selectedLap!.lap_number}
               compareLapNumber={compareLap?.lap_number}
             />
             <TireTempsChart
               samples={samples}
               compareSamples={compareSamples}
-              primaryLapNumber={selectedLap.lap_number}
+              primaryLapNumber={selectedLap!.lap_number}
               compareLapNumber={compareLap?.lap_number}
             />
           </div>
@@ -211,18 +233,39 @@ export default async function TelemetryPage({
   )
 }
 
-function EmptyState() {
+function EmptyNoLaps() {
+  return (
+    <div className="border-border/60 flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-12 text-center">
+      <FileText className="text-muted-foreground size-8" />
+      <p className="text-muted-foreground text-sm">
+        This session has no laps yet. Add laps on the session page first.
+      </p>
+    </div>
+  )
+}
+
+function EmptyNoTelemetryForLap({
+  lapNumber,
+  sessionHasAny,
+}: {
+  lapNumber: number
+  sessionHasAny: boolean
+}) {
   return (
     <div className="border-border/60 flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-12 text-center">
       <div className="bg-muted text-muted-foreground flex size-16 items-center justify-center rounded-full">
         <Sparkles className="size-7" />
       </div>
       <div className="space-y-1">
-        <h3 className="text-lg font-semibold">No telemetry yet</h3>
+        <h3 className="text-lg font-semibold">
+          {sessionHasAny
+            ? `No telemetry for Lap ${lapNumber}`
+            : "No telemetry yet"}
+        </h3>
         <p className="text-muted-foreground max-w-md text-sm">
-          Click <strong>Generate telemetry</strong> above to synthesize a
-          plausible speed / throttle / brake / RPM / tire-temp trace for every
-          lap in this session.
+          Click <strong>Generate telemetry</strong> above to synthesize traces
+          for every lap, or <strong>Upload CSV</strong> to import real data for
+          Lap {lapNumber}.
         </p>
       </div>
     </div>
