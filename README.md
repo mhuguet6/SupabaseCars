@@ -2,7 +2,7 @@
 
 A learning project: a personal racing telemetry dashboard built with Next.js, Supabase, and shadcn/ui. You sign in, build a garage of cars, create sessions at a track, enter lap times, and visualize the results.
 
-This README is updated as each phase ships. **Current phase: 1 — Project + Auth + Layout.**
+This README is updated as each phase ships. **Current phase: 2 — Garage CRUD.**
 
 ## Stack
 
@@ -30,11 +30,11 @@ This README is updated as each phase ships. **Current phase: 1 — Project + Aut
    NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
    ```
 
-3. **Run the Phase 1 migration**
+3. **Run migrations in order**
 
-   Open the Supabase **SQL Editor** and run the contents of
-   [`supabase/migrations/0001_init_auth.sql`](./supabase/migrations/0001_init_auth.sql).
-   It creates the `profiles` table, RLS policies, and a trigger that auto-creates a profile row when someone signs up.
+   Open the Supabase **SQL Editor** and run, in order, the contents of:
+   - [`supabase/migrations/0001_init_auth.sql`](./supabase/migrations/0001_init_auth.sql) — `profiles` table + trigger
+   - [`supabase/migrations/0002_garage.sql`](./supabase/migrations/0002_garage.sql) — `cars` table + RLS
 
 4. **Start the dev server**
 
@@ -44,19 +44,24 @@ This README is updated as each phase ships. **Current phase: 1 — Project + Aut
 
    Open <http://localhost:3000>.
 
-## Phase 1 smoke checklist
+## Phase 1 smoke checklist (auth + shell)
 
-After signing up your first user, walk through this list manually:
+- [x] Visiting `/` while logged out redirects to `/login`.
+- [x] Signing up lands you on `/garage` and shows your name in the sidebar footer.
+- [x] `select * from profiles;` shows your row.
+- [x] Log out / log back in works.
 
-- [ ] Visiting `/` while logged out redirects to `/login`.
-- [ ] Visiting `/garage` while logged out redirects to `/login?redirectTo=/garage`.
-- [ ] Signing up with a new email lands you on `/garage` and shows your email in the sidebar footer.
-- [ ] In the Supabase dashboard → **Authentication** → **Users**, your user appears.
-- [ ] In the **SQL Editor**, `select * from profiles;` shows one row with your `display_name`.
-- [ ] Logging out from the sidebar dropdown sends you back to `/login`.
-- [ ] Logging back in works and persists across a page refresh.
+## Phase 2 smoke checklist (garage CRUD)
 
-If any of those fail, check that `.env.local` matches your Supabase project and that the migration ran without errors.
+- [ ] `/garage` shows an empty state with an "Add your first car" button.
+- [ ] Adding a car (name only) succeeds and the car appears on the grid.
+- [ ] Adding a car with manufacturer / model / year / notes saves all fields.
+- [ ] Year outside 1900–next-year is rejected by the form.
+- [ ] Clicking a car opens `/garage/[carId]` with the details.
+- [ ] Editing a car updates the grid after save.
+- [ ] Deleting a car (with the confirmation dialog) removes it.
+- [ ] In an incognito window, sign up a second account → the new account sees an empty garage (RLS proof).
+- [ ] In Supabase SQL editor, `select count(*) from cars;` returns the total across both users (you're using the admin view there, which bypasses RLS).
 
 ## Project structure
 
@@ -72,23 +77,31 @@ src/
       signup/page.tsx
     (dashboard)/
       layout.tsx               # protected: sidebar + sidebar-inset
-      garage/page.tsx          # empty state (Phase 2 will populate it)
+      garage/
+        page.tsx               # grid of cars + add button
+        actions.ts             # createCarAction / updateCarAction / deleteCarAction
+        new/page.tsx
+        [carId]/
+          page.tsx             # car detail (sessions placeholder)
+          edit/page.tsx
   components/
     layout/                    # AppSidebar, NavUser, TopBar
+    garage/                    # CarForm, CarCard, CarDeleteButton
     ui/                        # shadcn primitives
   lib/
     supabase/                  # client.ts, server.ts, middleware.ts
-    validation/auth.ts         # zod schemas
+    validation/                # auth.ts, car.ts
     utils.ts
+  types/domain.ts              # hand-written app types (Car, etc.)
   middleware.ts                # refreshes Supabase session on every request
 supabase/
   migrations/
     0001_init_auth.sql
+    0002_garage.sql
 ```
 
 ## What's next
 
-- **Phase 2 — Garage CRUD:** add/edit/delete cars, RLS-scoped per user.
 - **Phase 3 — Sessions** (track / weather / tire compound, seeded reference data).
 - **Phase 4 — Laps + Sectors + Stats + Charts.**
 - **Phase 5 — Fake telemetry generator.**
