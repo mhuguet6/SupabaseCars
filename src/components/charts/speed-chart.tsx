@@ -54,6 +54,8 @@ export function SpeedChart({
               stroke="currentColor"
               opacity={0.4}
               width={36}
+              domain={["dataMin - 5", "dataMax + 5"]}
+              allowDecimals={false}
             />
             <Tooltip
               contentStyle={TOOLTIP_STYLE}

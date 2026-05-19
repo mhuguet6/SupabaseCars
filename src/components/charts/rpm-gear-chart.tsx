@@ -61,7 +61,15 @@ export function RpmGearChart({
             stroke="currentColor"
             opacity={0.4}
           />
-          <YAxis yAxisId="rpm" tick={{ fontSize: 11 }} stroke="currentColor" opacity={0.4} width={48} />
+          <YAxis
+            yAxisId="rpm"
+            tick={{ fontSize: 11 }}
+            stroke="currentColor"
+            opacity={0.4}
+            width={48}
+            domain={["dataMin - 200", "dataMax + 200"]}
+            allowDecimals={false}
+          />
           <YAxis yAxisId="gear" orientation="right" domain={[0, 8]} ticks={[1, 2, 3, 4, 5, 6, 7, 8]} tick={{ fontSize: 11 }} stroke="currentColor" opacity={0.4} width={24} />
           <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={(v) => compareMode ? `${Number(v).toFixed(1)}%` : `t=${Number(v).toFixed(2)}s`} />
           {compareMode ? (

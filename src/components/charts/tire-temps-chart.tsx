@@ -63,7 +63,15 @@ export function TireTempsChart({
             stroke="currentColor"
             opacity={0.4}
           />
-          <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => `${v.toFixed(0)}°`} stroke="currentColor" opacity={0.4} width={40} />
+          <YAxis
+            tick={{ fontSize: 11 }}
+            tickFormatter={(v: number) => `${v.toFixed(0)}°`}
+            stroke="currentColor"
+            opacity={0.4}
+            width={40}
+            domain={["dataMin - 1", "dataMax + 1"]}
+            allowDecimals={false}
+          />
           <Tooltip
             contentStyle={TOOLTIP_STYLE}
             labelFormatter={(v) => compareMode ? `${Number(v).toFixed(1)}%` : `t=${Number(v).toFixed(2)}s`}
