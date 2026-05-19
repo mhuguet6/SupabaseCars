@@ -13,7 +13,8 @@ export default function NewCarPage() {
               Add a car to your garage
             </h2>
             <p className="text-muted-foreground text-sm">
-              Only the name is required. Everything else is optional.
+              Fields marked with <span className="text-destructive">*</span>{" "}
+              are required.
             </p>
           </div>
           <CarForm

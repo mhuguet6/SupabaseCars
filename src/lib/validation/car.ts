@@ -13,7 +13,11 @@ const optionalText = z
 export const carSchema = z.object({
   name: z.string().min(1, "Name is required").max(80, "Name is too long"),
   manufacturer: optionalText,
-  model: optionalText,
+  model: z
+    .string()
+    .min(1, "Model is required")
+    .max(80, "Model is too long")
+    .transform((v) => v.trim()),
   year: z
     .union([z.string(), z.number(), z.null(), z.undefined()])
     .transform((v) => {

@@ -77,7 +77,9 @@ export function CarForm({
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>
+                Name <span className="text-destructive">*</span>
+              </FormLabel>
               <FormControl>
                 <Input placeholder="My Civic Type R" {...field} />
               </FormControl>
@@ -104,7 +106,9 @@ export function CarForm({
             name="model"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Model</FormLabel>
+                <FormLabel>
+                  Model <span className="text-destructive">*</span>
+                </FormLabel>
                 <FormControl>
                   <Input placeholder="Civic Type R" {...field} />
                 </FormControl>

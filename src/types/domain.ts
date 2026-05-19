@@ -6,7 +6,7 @@ export type Car = {
   user_id: string
   name: string
   manufacturer: string | null
-  model: string | null
+  model: string
   year: number | null
   notes: string | null
   created_at: string
