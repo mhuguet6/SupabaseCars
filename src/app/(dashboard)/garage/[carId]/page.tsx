@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { Flag, Pencil } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
+import { powerToWeight, type Car } from "@/types/domain"
 import { TopBar } from "@/components/layout/top-bar"
 import { Button } from "@/components/ui/button"
 import {
@@ -59,6 +60,8 @@ export default async function CarDetailPage({
           </div>
         </div>
 
+        <SpecGrid car={car} />
+
         {car.notes && (
           <Card>
             <CardHeader>
@@ -87,5 +90,29 @@ export default async function CarDetailPage({
         </Card>
       </main>
     </>
+  )
+}
+
+function SpecGrid({ car }: { car: Car }) {
+  const pwr = powerToWeight(car)
+  const stats: { label: string; value: string | null }[] = [
+    { label: "Category", value: car.category },
+    { label: "Drivetrain", value: car.drivetrain },
+    { label: "Power", value: car.power_hp != null ? `${car.power_hp} hp` : null },
+    { label: "Weight", value: car.weight_kg != null ? `${car.weight_kg} kg` : null },
+    { label: "Power / weight", value: pwr != null ? `${pwr} hp/t` : null },
+    { label: "Color", value: car.color },
+  ]
+  if (stats.every((s) => s.value == null)) return null
+
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {stats.map((s) => (
+        <div key={s.label} className="bg-card rounded-lg border p-3">
+          <div className="text-muted-foreground text-xs">{s.label}</div>
+          <div className="mt-1 text-sm font-medium">{s.value ?? "—"}</div>
+        </div>
+      ))}
+    </div>
   )
 }
