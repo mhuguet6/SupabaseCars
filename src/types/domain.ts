@@ -112,3 +112,26 @@ export type Lap = {
 export type LapWithSectors = Lap & {
   sectors: Sector[]
 }
+
+// ---------- Telemetry ----------
+
+export type TelemetrySample = {
+  id?: number
+  lap_id: string
+  user_id: string
+  t_ms: number
+  speed_kmh: number | null
+  throttle_pct: number | null
+  brake_pct: number | null
+  rpm: number | null
+  gear: number | null
+  tire_temp_fl: number | null
+  tire_temp_fr: number | null
+  tire_temp_rl: number | null
+  tire_temp_rr: number | null
+  fuel_l: number | null
+}
+
+// Rows we INSERT — no id, no user_id (set by action).
+export type TelemetrySampleInsert = Omit<TelemetrySample, "id">
+

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Pencil, Thermometer } from "lucide-react"
+import { Activity, ArrowLeft, Pencil, Thermometer } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import {
@@ -104,6 +104,14 @@ export default async function SessionDetailPage({
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href={`/sessions/${session.id}/telemetry`} />}
+            >
+              <Activity className="size-4" />
+              Telemetry
+            </Button>
             <Button
               variant="outline"
               size="sm"

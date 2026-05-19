@@ -2,7 +2,7 @@
 
 A learning project: a personal racing telemetry dashboard built with Next.js, Supabase, and shadcn/ui. You sign in, build a garage of cars, create sessions at a track, enter lap times, and visualize the results.
 
-This README is updated as each phase ships. **Current phase: 4 — Laps + stats + charts.**
+This README is updated as each phase ships. **Current phase: 5 — Fake telemetry generator.**
 
 ## Stack
 
@@ -39,6 +39,7 @@ This README is updated as each phase ships. **Current phase: 4 — Laps + stats 
    - [`supabase/migrations/0004_car_extra_fields.sql`](./supabase/migrations/0004_car_extra_fields.sql) — color, category, drivetrain, power, weight
    - [`supabase/migrations/0005_sessions.sql`](./supabase/migrations/0005_sessions.sql) — `tracks`, `tire_compounds`, `sessions` + enums + RLS
    - [`supabase/migrations/0006_laps_sectors.sql`](./supabase/migrations/0006_laps_sectors.sql) — `laps` + `sectors` + RLS
+   - [`supabase/migrations/0007_telemetry.sql`](./supabase/migrations/0007_telemetry.sql) — `telemetry_samples` (time-series) + RLS
 
    Then run the seeds (one-time, in order):
    - [`supabase/seeds/0002_tracks_compounds.sql`](./supabase/seeds/0002_tracks_compounds.sql) — reference data
@@ -69,6 +70,17 @@ This README is updated as each phase ships. **Current phase: 4 — Laps + stats 
 ## Phase 3 smoke checklist (sessions) — done
 
 - [x] Creating, editing, deleting sessions works; reference dropdowns populated.
+
+## Phase 5 smoke checklist (fake telemetry)
+
+- [ ] After running `0007_telemetry.sql`, open any session → click "Telemetry" in the header.
+- [ ] Empty-state shows; click "Generate telemetry" → toast says "Generated ~14000 samples for 8 laps".
+- [ ] Lap selector appears; defaults to the best lap.
+- [ ] Four charts render: speed (area), throttle+brake (stacked step), RPM+gear (composed dual-axis), tire temps (4 lines).
+- [ ] Switching laps in the selector updates the URL (`?lapId=...`) and re-renders the charts.
+- [ ] Throttle and brake are never both nonzero at the same X position.
+- [ ] Tire temps drift up across the lap (~70 → ~95°C).
+- [ ] "Delete telemetry" button removes everything; "Generate" re-creates it idempotently.
 
 ## Phase 4 smoke checklist (laps + stats + charts)
 
@@ -131,7 +143,6 @@ supabase/
 
 ## What's next
 
-- **Phase 4 — Laps + Sectors + Stats + Charts.**
-- **Phase 5 — Fake telemetry generator.**
-- **Phase 6 — CSV upload.**
-- **Phase 7 — Supabase Realtime.**
+- **Phase 6 — CSV upload** (replace synthetic telemetry with real files).
+- **Phase 7 — Supabase Realtime** (live updates as laps are added).
+(All future phases listed at top of "What's next".)
