@@ -44,12 +44,22 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  nativeButton,
+  render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // If render is provided, the user is replacing the underlying element
+  // (usually with a Next <Link>, which is an <a>). In that case the
+  // native-button accessibility model doesn't apply, so default nativeButton
+  // to false to silence base-ui's warning. Callers can still override.
+  const resolvedNativeButton = nativeButton ?? render === undefined
+
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      render={render}
+      nativeButton={resolvedNativeButton}
       {...props}
     />
   )

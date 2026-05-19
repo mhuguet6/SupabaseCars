@@ -3,7 +3,7 @@
 -- IMPORTANT: only run this once. There is no unique constraint on car name,
 -- so running it twice produces duplicates. To re-seed: first run
 --   delete from public.cars where user_id = (
---     select id from auth.users where email = 'tech@robotix.es'
+--     select id from auth.users where email = 'mhuguet@robotix.es'
 --   );
 -- then run this file.
 --
@@ -11,7 +11,7 @@
 -- don't have to copy any UUIDs around.
 
 with me as (
-  select id from auth.users where email = 'tech@robotix.es'
+  select id from auth.users where email = 'mhuguet@robotix.es'
 )
 insert into public.cars
   (user_id, name, manufacturer, model, year, color, category, drivetrain,
