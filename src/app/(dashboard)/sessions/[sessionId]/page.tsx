@@ -8,7 +8,6 @@ import {
   type LapWithSectors,
   type SessionWithRefs,
 } from "@/types/domain"
-import { computeSessionStats } from "@/lib/stats/lap-stats"
 import { TopBar } from "@/components/layout/top-bar"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,11 +19,7 @@ import {
 import { WeatherBadge } from "@/components/sessions/weather-badge"
 import { CompoundBadge } from "@/components/sessions/compound-badge"
 import { SessionDeleteButton } from "@/components/sessions/session-delete-button"
-import { KpiGrid } from "@/components/stats/kpi-grid"
-import { LapQuickAdd } from "@/components/laps/lap-quick-add"
-import { LapTable } from "@/components/laps/lap-table"
-import { LapProgressionChart } from "@/components/charts/lap-progression-chart"
-import { SectorCompareChart } from "@/components/charts/sector-compare-chart"
+import { RealtimeSessionDashboard } from "@/components/laps/realtime-session-dashboard"
 
 function formatDate(iso: string) {
   const d = new Date(iso)
@@ -69,10 +64,9 @@ export default async function SessionDetailPage({
   const session = sessionRes.data as unknown as SessionWithRefs & {
     track: { id: string; name: string; country: string | null; sector_count: number } | null
   }
-  const laps = (lapsRes.data ?? []) as unknown as LapWithSectors[]
+  const initialLaps = (lapsRes.data ?? []) as unknown as LapWithSectors[]
 
   const sectorCount = session.track?.sector_count ?? 3
-  const stats = computeSessionStats(laps, sectorCount)
 
   const carHref = session.car ? `/garage/${session.car.id}` : "/garage"
   const carLabel = session.car?.name ?? "Unknown car"
@@ -152,19 +146,6 @@ export default async function SessionDetailPage({
           </CardContent>
         </Card>
 
-        <KpiGrid stats={stats} />
-
-        {laps.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <LapProgressionChart laps={laps} bestLapMs={stats.bestLapMs} />
-            <SectorCompareChart
-              laps={laps}
-              sectorCount={sectorCount}
-              personalBestSectorsMs={stats.personalBestSectorsMs}
-            />
-          </div>
-        )}
-
         {session.notes && (
           <Card>
             <CardHeader>
@@ -176,16 +157,11 @@ export default async function SessionDetailPage({
           </Card>
         )}
 
-        <section className="flex flex-col gap-3">
-          <h3 className="text-base font-semibold">Laps</h3>
-          <LapQuickAdd sessionId={session.id} sectorCount={sectorCount} />
-          <LapTable
-            laps={laps}
-            sectorCount={sectorCount}
-            bestLapMs={stats.bestLapMs}
-            personalBestSectorsMs={stats.personalBestSectorsMs}
-          />
-        </section>
+        <RealtimeSessionDashboard
+          sessionId={session.id}
+          sectorCount={sectorCount}
+          initialLaps={initialLaps}
+        />
       </main>
     </>
   )

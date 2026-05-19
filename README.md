@@ -2,7 +2,7 @@
 
 A learning project: a personal racing telemetry dashboard built with Next.js, Supabase, and shadcn/ui. You sign in, build a garage of cars, create sessions at a track, enter lap times, and visualize the results.
 
-This README is updated as each phase ships. **Current phase: 6 — CSV upload.**
+This README is updated as each phase ships. **Current phase: 7 — Realtime.**
 
 ## Stack
 
@@ -40,6 +40,7 @@ This README is updated as each phase ships. **Current phase: 6 — CSV upload.**
    - [`supabase/migrations/0005_sessions.sql`](./supabase/migrations/0005_sessions.sql) — `tracks`, `tire_compounds`, `sessions` + enums + RLS
    - [`supabase/migrations/0006_laps_sectors.sql`](./supabase/migrations/0006_laps_sectors.sql) — `laps` + `sectors` + RLS
    - [`supabase/migrations/0007_telemetry.sql`](./supabase/migrations/0007_telemetry.sql) — `telemetry_samples` (time-series) + RLS
+   - [`supabase/migrations/0008_realtime.sql`](./supabase/migrations/0008_realtime.sql) — enable realtime publication for `laps` + `sectors`
 
    Then run the seeds (one-time, in order):
    - [`supabase/seeds/0002_tracks_compounds.sql`](./supabase/seeds/0002_tracks_compounds.sql) — reference data
@@ -70,6 +71,16 @@ This README is updated as each phase ships. **Current phase: 6 — CSV upload.**
 ## Phase 3 smoke checklist (sessions) — done
 
 - [x] Creating, editing, deleting sessions works; reference dropdowns populated.
+
+## Phase 7 smoke checklist (realtime)
+
+- [ ] After running `0008_realtime.sql`, open a session page → look for a "Live" badge above the KPI strip (green dot pulses).
+- [ ] Open the **same** session in a second browser tab (or a second window).
+- [ ] In tab A, add a lap via the quick-add row.
+- [ ] Within ~1 second, tab B's KPI grid, charts, and lap table update with the new lap **without any page reload**.
+- [ ] Mark a lap invalid in tab A → tab B's row greys out live; best/average update if it was the previous best.
+- [ ] Delete a lap in tab A → it disappears from tab B's table and charts live.
+- [ ] In an incognito window logged in as a *different* user (RLS proof), open any of your session URLs → you get a 404 / login redirect; you never see another user's realtime events.
 
 ## Phase 6 smoke checklist (CSV upload)
 
@@ -154,5 +165,9 @@ supabase/
 
 ## What's next
 
-- **Phase 7 — Supabase Realtime** (live updates as laps are added).
+All seven planned phases shipped. Possible follow-ups:
+- Deploy to Vercel.
+- `npx supabase gen types typescript` for fully-typed DB queries.
+- Add telemetry for the realtime story (currently only laps/sectors stream live).
+- Track records leaderboard across cars + sessions.
 (All future phases listed at top of "What's next".)
