@@ -25,3 +25,66 @@ export function powerToWeight(car: Car): number | null {
   if (car.power_hp == null || car.weight_kg == null) return null
   return Math.round((car.power_hp / car.weight_kg) * 1000 * 10) / 10
 }
+
+// ---------- Sessions domain ----------
+
+export const SESSION_TYPES = [
+  "practice",
+  "qualifying",
+  "race",
+  "test",
+] as const
+export type SessionType = (typeof SESSION_TYPES)[number]
+
+export const SESSION_TYPE_LABELS: Record<SessionType, string> = {
+  practice: "Practice",
+  qualifying: "Qualifying",
+  race: "Race",
+  test: "Test",
+}
+
+export const WEATHERS = ["dry", "damp", "wet", "mixed"] as const
+export type Weather = (typeof WEATHERS)[number]
+
+export const WEATHER_LABELS: Record<Weather, string> = {
+  dry: "Dry",
+  damp: "Damp",
+  wet: "Wet",
+  mixed: "Mixed",
+}
+
+export type Track = {
+  id: string
+  name: string
+  country: string | null
+  length_m: number | null
+  sector_count: number
+}
+
+export type TireCompound = {
+  id: string
+  name: string
+  color: string | null
+}
+
+export type Session = {
+  id: string
+  user_id: string
+  car_id: string
+  track_id: string
+  tire_compound_id: string | null
+  session_type: SessionType
+  weather: Weather
+  track_temp_c: number | null
+  air_temp_c: number | null
+  started_at: string
+  notes: string | null
+  created_at: string
+}
+
+// Session row joined with track + compound + car summary, for list/detail views.
+export type SessionWithRefs = Session & {
+  track: Pick<Track, "id" | "name" | "country"> | null
+  tire_compound: Pick<TireCompound, "id" | "name" | "color"> | null
+  car: Pick<Car, "id" | "name" | "manufacturer" | "model"> | null
+}

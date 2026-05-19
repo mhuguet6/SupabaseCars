@@ -1,9 +1,13 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Flag, Pencil } from "lucide-react"
+import { Flag, Pencil, Plus } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
-import { powerToWeight, type Car } from "@/types/domain"
+import {
+  powerToWeight,
+  type Car,
+  type SessionWithRefs,
+} from "@/types/domain"
 import { TopBar } from "@/components/layout/top-bar"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { CarDeleteButton } from "@/components/garage/car-delete-button"
+import { SessionCard } from "@/components/sessions/session-card"
 
 export default async function CarDetailPage({
   params,
@@ -22,13 +27,26 @@ export default async function CarDetailPage({
 }) {
   const { carId } = await params
   const supabase = await createClient()
-  const { data: car } = await supabase
-    .from("cars")
-    .select("*")
-    .eq("id", carId)
-    .maybeSingle()
 
-  if (!car) notFound()
+  const [carRes, sessionsRes] = await Promise.all([
+    supabase.from("cars").select("*").eq("id", carId).maybeSingle(),
+    supabase
+      .from("sessions")
+      .select(
+        `
+          *,
+          track:tracks (id, name, country),
+          tire_compound:tire_compounds (id, name, color),
+          car:cars (id, name, manufacturer, model)
+        `
+      )
+      .eq("car_id", carId)
+      .order("started_at", { ascending: false }),
+  ])
+
+  if (!carRes.data) notFound()
+  const car = carRes.data as Car
+  const sessions = (sessionsRes.data ?? []) as unknown as SessionWithRefs[]
 
   const subtitle = [car.manufacturer, car.model, car.year]
     .filter(Boolean)
@@ -73,21 +91,44 @@ export default async function CarDetailPage({
           </Card>
         )}
 
-        <Card>
-          <CardHeader>
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-muted text-muted-foreground flex size-9 items-center justify-center rounded-md">
                 <Flag className="size-4" />
               </div>
               <div>
-                <CardTitle className="text-base">Sessions</CardTitle>
-                <CardDescription>
-                  Track sessions for this car will appear here in Phase 3.
-                </CardDescription>
+                <h3 className="text-base font-semibold">Sessions</h3>
+                <p className="text-muted-foreground text-xs">
+                  {sessions.length} session
+                  {sessions.length === 1 ? "" : "s"} for this car.
+                </p>
               </div>
             </div>
-          </CardHeader>
-        </Card>
+            <Button
+              size="sm"
+              render={<Link href={`/sessions/new?carId=${car.id}`} />}
+            >
+              <Plus className="size-4" />
+              New session
+            </Button>
+          </div>
+          {sessions.length === 0 ? (
+            <Card>
+              <CardHeader>
+                <CardDescription>
+                  No sessions yet. Create one to start tracking lap times.
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sessions.map((s) => (
+                <SessionCard key={s.id} session={s} showCar={false} />
+              ))}
+            </div>
+          )}
+        </section>
       </main>
     </>
   )

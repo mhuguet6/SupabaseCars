@@ -2,7 +2,7 @@
 
 A learning project: a personal racing telemetry dashboard built with Next.js, Supabase, and shadcn/ui. You sign in, build a garage of cars, create sessions at a track, enter lap times, and visualize the results.
 
-This README is updated as each phase ships. **Current phase: 2 — Garage CRUD.**
+This README is updated as each phase ships. **Current phase: 3 — Sessions.**
 
 ## Stack
 
@@ -33,8 +33,15 @@ This README is updated as each phase ships. **Current phase: 2 — Garage CRUD.*
 3. **Run migrations in order**
 
    Open the Supabase **SQL Editor** and run, in order, the contents of:
-   - [`supabase/migrations/0001_init_auth.sql`](./supabase/migrations/0001_init_auth.sql) — `profiles` table + trigger
-   - [`supabase/migrations/0002_garage.sql`](./supabase/migrations/0002_garage.sql) — `cars` table + RLS
+   - [`supabase/migrations/0001_init_auth.sql`](./supabase/migrations/0001_init_auth.sql) — `profiles` + trigger
+   - [`supabase/migrations/0002_garage.sql`](./supabase/migrations/0002_garage.sql) — `cars` + RLS
+   - [`supabase/migrations/0003_require_car_model.sql`](./supabase/migrations/0003_require_car_model.sql) — make `cars.model` NOT NULL
+   - [`supabase/migrations/0004_car_extra_fields.sql`](./supabase/migrations/0004_car_extra_fields.sql) — color, category, drivetrain, power, weight
+   - [`supabase/migrations/0005_sessions.sql`](./supabase/migrations/0005_sessions.sql) — `tracks`, `tire_compounds`, `sessions` + enums + RLS
+
+   Then run the seeds (one-time, in order):
+   - [`supabase/seeds/0002_tracks_compounds.sql`](./supabase/seeds/0002_tracks_compounds.sql) — reference data
+   - [`supabase/seeds/0001_my_cars.sql`](./supabase/seeds/0001_my_cars.sql) — your personal car list (optional)
 
 4. **Start the dev server**
 
@@ -51,17 +58,24 @@ This README is updated as each phase ships. **Current phase: 2 — Garage CRUD.*
 - [x] `select * from profiles;` shows your row.
 - [x] Log out / log back in works.
 
-## Phase 2 smoke checklist (garage CRUD)
+## Phase 2 smoke checklist (garage CRUD) — done
 
-- [ ] `/garage` shows an empty state with an "Add your first car" button.
-- [ ] Adding a car (name only) succeeds and the car appears on the grid.
-- [ ] Adding a car with manufacturer / model / year / notes saves all fields.
-- [ ] Year outside 1900–next-year is rejected by the form.
-- [ ] Clicking a car opens `/garage/[carId]` with the details.
-- [ ] Editing a car updates the grid after save.
-- [ ] Deleting a car (with the confirmation dialog) removes it.
-- [ ] In an incognito window, sign up a second account → the new account sees an empty garage (RLS proof).
-- [ ] In Supabase SQL editor, `select count(*) from cars;` returns the total across both users (you're using the admin view there, which bypasses RLS).
+- [x] Adding a car with required + optional fields works.
+- [x] Form validation rejects out-of-range year, missing name/model.
+- [x] Editing and deleting cars works.
+- [x] Second account in incognito sees an empty garage (RLS proof).
+
+## Phase 3 smoke checklist (sessions)
+
+- [ ] `/sessions` shows an empty state.
+- [ ] On a car detail page, the "Sessions" section shows "No sessions yet" plus a "New session" button.
+- [ ] Clicking "New session" from a car pre-fills that car in the form.
+- [ ] Track and tire compound dropdowns are populated from seeded data.
+- [ ] Creating a session redirects to `/sessions/[id]` and shows the weather badge + compound badge + temps.
+- [ ] The same session appears on `/sessions` and on the original car's detail page.
+- [ ] Editing a session (e.g. change weather) updates everywhere after save.
+- [ ] Deleting a session removes it and sends you back to the car detail page.
+- [ ] In Supabase SQL editor: `select count(*) from sessions;` matches what you see in the app.
 
 ## Project structure
 
@@ -95,14 +109,12 @@ src/
   types/domain.ts              # hand-written app types (Car, etc.)
   middleware.ts                # refreshes Supabase session on every request
 supabase/
-  migrations/
-    0001_init_auth.sql
-    0002_garage.sql
+  migrations/                  # schema changes, run in numeric order
+  seeds/                       # one-time data inserts
 ```
 
 ## What's next
 
-- **Phase 3 — Sessions** (track / weather / tire compound, seeded reference data).
 - **Phase 4 — Laps + Sectors + Stats + Charts.**
 - **Phase 5 — Fake telemetry generator.**
 - **Phase 6 — CSV upload.**
