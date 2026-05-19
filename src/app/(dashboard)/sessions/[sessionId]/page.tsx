@@ -25,6 +25,7 @@ export async function generateMetadata({
 
 import {
   SESSION_TYPE_LABELS,
+  type Goal,
   type LapWithSectors,
   type SessionWithRefs,
 } from "@/types/domain"
@@ -40,6 +41,8 @@ import { WeatherBadge } from "@/components/sessions/weather-badge"
 import { CompoundBadge } from "@/components/sessions/compound-badge"
 import { SessionDeleteButton } from "@/components/sessions/session-delete-button"
 import { RealtimeSessionDashboard } from "@/components/laps/realtime-session-dashboard"
+import { GoalBadge } from "@/components/goals/goal-badge"
+import { SetGoalDialog } from "@/components/goals/set-goal-dialog"
 
 function formatDate(iso: string) {
   const d = new Date(iso)
@@ -87,6 +90,23 @@ export default async function SessionDetailPage({
   const initialLaps = (lapsRes.data ?? []) as unknown as LapWithSectors[]
 
   const sectorCount = session.track?.sector_count ?? 3
+
+  // Goal for this (car, track), if any. Cheap one-row lookup.
+  const { data: goalRow } = await supabase
+    .from("goals")
+    .select("*")
+    .eq("car_id", session.car_id)
+    .eq("track_id", session.track_id)
+    .maybeSingle<Goal>()
+
+  // Best valid lap from the initially-fetched data — purely informational
+  // for the badge. Realtime updates will eventually refresh the badge via
+  // page revalidation (we don't subscribe goals to realtime).
+  const validLaps = initialLaps.filter((l) => l.is_valid)
+  const bestLap =
+    validLaps.length === 0
+      ? null
+      : validLaps.reduce((acc, l) => (l.lap_time_ms < acc.lap_time_ms ? l : acc))
 
   const carHref = session.car ? `/garage/${session.car.id}` : "/garage"
   const carLabel = session.car?.name ?? "Unknown car"
@@ -144,7 +164,14 @@ export default async function SessionDetailPage({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Conditions</CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <CardTitle className="text-base">Conditions & goal</CardTitle>
+              <SetGoalDialog
+                carId={session.car_id}
+                trackId={session.track_id}
+                existingTargetMs={goalRow?.target_lap_time_ms ?? null}
+              />
+            </div>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
@@ -161,6 +188,13 @@ export default async function SessionDetailPage({
                   <Thermometer className="size-3" />
                   Air {session.air_temp_c}°C
                 </span>
+              )}
+              {goalRow && (
+                <GoalBadge
+                  targetMs={goalRow.target_lap_time_ms}
+                  bestLapMs={bestLap?.lap_time_ms ?? null}
+                  bestLapNumber={bestLap?.lap_number ?? null}
+                />
               )}
             </div>
           </CardContent>

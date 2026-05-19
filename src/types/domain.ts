@@ -155,6 +155,15 @@ export type TrackBest = {
   car_model: string
 }
 
+export type Goal = {
+  id: string
+  user_id: string
+  car_id: string
+  track_id: string
+  target_lap_time_ms: number
+  created_at: string
+}
+
 export type TrackCarBest = {
   user_id: string
   track_id: string
