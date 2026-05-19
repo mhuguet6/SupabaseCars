@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Car, Flag, Settings } from "lucide-react"
+import { Car, Flag, Settings, Trophy } from "lucide-react"
 
 import {
   Sidebar,
@@ -21,6 +21,7 @@ import { NavUser } from "./nav-user"
 const nav = [
   { href: "/garage", label: "Garage", icon: Car },
   { href: "/sessions", label: "Sessions", icon: Flag },
+  { href: "/records", label: "Records", icon: Trophy },
   { href: "/settings", label: "Settings", icon: Settings },
 ]
 

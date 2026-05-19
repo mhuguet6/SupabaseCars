@@ -135,3 +135,41 @@ export type TelemetrySample = {
 // Rows we INSERT — no id, no user_id (set by action).
 export type TelemetrySampleInsert = Omit<TelemetrySample, "id">
 
+// ---------- Records / leaderboard ----------
+
+export type TrackBest = {
+  user_id: string
+  track_id: string
+  track_name: string
+  track_country: string | null
+  track_length_m: number | null
+  lap_id: string
+  best_lap_time_ms: number
+  top_speed_kmh: number | null
+  created_at: string
+  session_id: string
+  session_started_at: string
+  car_id: string
+  car_name: string
+  car_manufacturer: string | null
+  car_model: string
+}
+
+export type TrackCarBest = {
+  user_id: string
+  track_id: string
+  car_id: string
+  car_name: string
+  car_manufacturer: string | null
+  car_model: string
+  car_color: string | null
+  power_hp: number | null
+  weight_kg: number | null
+  lap_id: string
+  best_lap_time_ms: number
+  top_speed_kmh: number | null
+  created_at: string
+  session_id: string
+  session_started_at: string
+}
+
