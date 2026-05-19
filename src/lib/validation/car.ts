@@ -2,13 +2,50 @@ import { z } from "zod"
 
 const currentYear = new Date().getFullYear()
 
-// Empty strings come back from <input> elements. Treat them as null/undefined
-// so optional fields don't trip "expected string" validation.
-const optionalText = z
-  .string()
-  .max(120)
-  .optional()
-  .transform((v) => (v && v.trim().length > 0 ? v.trim() : null))
+// IMPORTANT: this schema is validated TWICE — once by zodResolver on the
+// client (transforming "" → null), then again by the server action on the
+// transformed data. So every optional field has to accept BOTH the raw form
+// input (string | "" | undefined) AND the already-transformed value
+// (string | null). Using preprocess collapses both shapes into one before
+// the real validator runs.
+
+const optionalText = z.preprocess(
+  (v) => {
+    if (v === null || v === undefined) return null
+    if (typeof v !== "string") return v // let the validator reject non-strings
+    const trimmed = v.trim()
+    return trimmed.length > 0 ? trimmed : null
+  },
+  z.string().max(120).nullable()
+)
+
+const optionalNotes = z.preprocess(
+  (v) => {
+    if (v === null || v === undefined) return null
+    if (typeof v !== "string") return v
+    const trimmed = v.trim()
+    return trimmed.length > 0 ? trimmed : null
+  },
+  z.string().max(1000, "Notes are too long").nullable()
+)
+
+const optionalYear = z.preprocess(
+  (v) => {
+    if (v === null || v === undefined || v === "") return null
+    if (typeof v === "number") return Number.isFinite(v) ? v : null
+    if (typeof v === "string") {
+      const n = parseInt(v, 10)
+      return Number.isFinite(n) ? n : null
+    }
+    return null
+  },
+  z
+    .number()
+    .int()
+    .min(1900, `Year must be between 1900 and ${currentYear + 1}`)
+    .max(currentYear + 1, `Year must be between 1900 and ${currentYear + 1}`)
+    .nullable()
+)
 
 export const carSchema = z.object({
   name: z.string().min(1, "Name is required").max(80, "Name is too long"),
@@ -18,22 +55,8 @@ export const carSchema = z.object({
     .min(1, "Model is required")
     .max(80, "Model is too long")
     .transform((v) => v.trim()),
-  year: z
-    .union([z.string(), z.number(), z.null(), z.undefined()])
-    .transform((v) => {
-      if (v === null || v === undefined || v === "") return null
-      const n = typeof v === "number" ? v : parseInt(v, 10)
-      return Number.isFinite(n) ? n : null
-    })
-    .refine(
-      (v) => v === null || (v >= 1900 && v <= currentYear + 1),
-      `Year must be between 1900 and ${currentYear + 1}`
-    ),
-  notes: z
-    .string()
-    .max(1000, "Notes are too long")
-    .optional()
-    .transform((v) => (v && v.trim().length > 0 ? v.trim() : null)),
+  year: optionalYear,
+  notes: optionalNotes,
 })
 
 export type CarInput = z.infer<typeof carSchema>
