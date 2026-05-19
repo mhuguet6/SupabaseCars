@@ -112,7 +112,12 @@ export function SessionForm({
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a car…" />
+                      <SelectValue placeholder="Select a car…">
+                        {(v) =>
+                          cars.find((c) => c.id === v)?.name ??
+                          "Select a car…"
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -141,7 +146,12 @@ export function SessionForm({
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a track…" />
+                      <SelectValue placeholder="Select a track…">
+                        {(v) =>
+                          tracks.find((t) => t.id === v)?.name ??
+                          "Select a track…"
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -172,7 +182,13 @@ export function SessionForm({
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue />
+                      <SelectValue>
+                        {(v) =>
+                          v && (SESSION_TYPE_LABELS as Record<string, string>)[v]
+                            ? SESSION_TYPE_LABELS[v as keyof typeof SESSION_TYPE_LABELS]
+                            : "Select…"
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -199,7 +215,13 @@ export function SessionForm({
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue />
+                      <SelectValue>
+                        {(v) =>
+                          v && (WEATHER_LABELS as Record<string, string>)[v]
+                            ? WEATHER_LABELS[v as keyof typeof WEATHER_LABELS]
+                            : "Select…"
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -226,7 +248,11 @@ export function SessionForm({
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select…" />
+                      <SelectValue placeholder="Select…">
+                        {(v) =>
+                          compounds.find((c) => c.id === v)?.name ?? "Select…"
+                        }
+                      </SelectValue>
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
