@@ -2,7 +2,7 @@
 
 A learning project: a personal racing telemetry dashboard built with Next.js, Supabase, and shadcn/ui. You sign in, build a garage of cars, create sessions at a track, enter lap times, and visualize the results.
 
-This README is updated as each phase ships. **Current phase: 3 — Sessions.**
+This README is updated as each phase ships. **Current phase: 4 — Laps + stats + charts.**
 
 ## Stack
 
@@ -38,6 +38,7 @@ This README is updated as each phase ships. **Current phase: 3 — Sessions.**
    - [`supabase/migrations/0003_require_car_model.sql`](./supabase/migrations/0003_require_car_model.sql) — make `cars.model` NOT NULL
    - [`supabase/migrations/0004_car_extra_fields.sql`](./supabase/migrations/0004_car_extra_fields.sql) — color, category, drivetrain, power, weight
    - [`supabase/migrations/0005_sessions.sql`](./supabase/migrations/0005_sessions.sql) — `tracks`, `tire_compounds`, `sessions` + enums + RLS
+   - [`supabase/migrations/0006_laps_sectors.sql`](./supabase/migrations/0006_laps_sectors.sql) — `laps` + `sectors` + RLS
 
    Then run the seeds (one-time, in order):
    - [`supabase/seeds/0002_tracks_compounds.sql`](./supabase/seeds/0002_tracks_compounds.sql) — reference data
@@ -64,6 +65,21 @@ This README is updated as each phase ships. **Current phase: 3 — Sessions.**
 - [x] Form validation rejects out-of-range year, missing name/model.
 - [x] Editing and deleting cars works.
 - [x] Second account in incognito sees an empty garage (RLS proof).
+
+## Phase 3 smoke checklist (sessions) — done
+
+- [x] Creating, editing, deleting sessions works; reference dropdowns populated.
+
+## Phase 4 smoke checklist (laps + stats + charts)
+
+- [ ] On a session page, the lap quick-add accepts `1:23.456` and per-sector times like `28.123`.
+- [ ] Adding a lap clears the form and shows the lap in the table.
+- [ ] KPI cards update: best lap turns purple, average reflects the new lap, last lap shows a `Δ` gap to best.
+- [ ] After 2+ laps, the lap-progression line chart appears with a dashed best-lap reference.
+- [ ] If you enter sector times, the sector chart shows per-lap bars; personal-best sectors are purple.
+- [ ] Marking a lap invalid (minus-circle icon) greys it out, removes it from best/average, but keeps it on the chart.
+- [ ] Deleting a lap removes it from the table and the charts.
+- [ ] `npm test` passes (22 tests).
 
 ## Phase 3 smoke checklist (sessions)
 

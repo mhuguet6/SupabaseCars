@@ -88,3 +88,27 @@ export type SessionWithRefs = Session & {
   tire_compound: Pick<TireCompound, "id" | "name" | "color"> | null
   car: Pick<Car, "id" | "name" | "manufacturer" | "model"> | null
 }
+
+// ---------- Laps ----------
+
+export type Sector = {
+  id: string
+  lap_id: string
+  sector_number: number
+  sector_time_ms: number
+}
+
+export type Lap = {
+  id: string
+  session_id: string
+  user_id: string
+  lap_number: number
+  lap_time_ms: number
+  top_speed_kmh: number | null
+  is_valid: boolean
+  created_at: string
+}
+
+export type LapWithSectors = Lap & {
+  sectors: Sector[]
+}
